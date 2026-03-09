@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from typing import List
 
 
 class GradeRequest(BaseModel):
@@ -6,8 +7,5 @@ class GradeRequest(BaseModel):
     jawaban_mahasiswa: str
 
 
-class GradeResponse(BaseModel):
-    jawaban_kunci: str
-    jawaban_mahasiswa: str
-    similarity: float
-    score: float
+class BatchRequest(BaseModel):
+    data: List[GradeRequest]
