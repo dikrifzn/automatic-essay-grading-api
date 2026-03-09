@@ -1,9 +1,14 @@
 from fastapi import FastAPI
-from app.db.database import Base, engine
-from app.routers import user
+from app.routers import grade
 
-Base.metadata.create_all(bind=engine)
+app = FastAPI(
+    title="Automatic Essay Scoring API",
+    description="API untuk penilaian esai otomatis menggunakan FastText",
+    version="1.0"
+)
 
-app = FastAPI(title="FastAPI Best Practice")
+app.include_router(grade.router)
 
-app.include_router(user.router, prefix="/users", tags=["Users"])
+@app.get("/")
+def root():
+    return {"message": "Automatic Essay Grading API Running"}
