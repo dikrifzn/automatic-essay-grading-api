@@ -1,11 +1,31 @@
+import time
+from halo import Halo
+from pathlib import Path
 from gensim.models import KeyedVectors
+from app.core.config import settings
 
-print("Loading FastText...")
+
+model_path = Path(settings.MODEL_PATH)
+
+if not model_path.exists():
+    raise FileNotFoundError(
+        f"Model FastText tidak ditemukan di '{model_path}'. "
+        "Pastikan file model ada dan path sesuai .env"
+    )
+
+spinner = Halo(text=f"Memuat model ({model_path})", spinner="dots")
+spinner.start()
+start = time.time()
+
 
 model = KeyedVectors.load_word2vec_format(
-    "model/cc.id.300.vec",
+    str(model_path),
     binary=False,
-    limit=30000
+    limit=settings.MODEL_LIMIT,
 )
 
-print("FastText Loaded")
+end = time.time()
+spinner.succeed(f"Model berhasil dimuat ({end-start:.2f} detik)")
+
+def get_model_name() -> str:
+    return model_path.name

@@ -1,19 +1,15 @@
 # Backend Penilaian Esai Otomatis (FastAPI)
 
-Backend API untuk penilaian esai otomatis berbahasa Indonesia menggunakan:
-
-- preprocessing NLP (tokenisasi, stopword removal, stemming)
-- representasi kata FastText (`cc.id.300.vec`)
-- cosine similarity untuk menghasilkan skor 0-100
-
-Project ini digunakan pada konteks skripsi.
+Backend API untuk penilaian esai otomatis berbahasa Indonesia, dioptimalkan untuk integrasi plugin Moodle.
 
 ## Fitur Utama
 
-- Penilaian satu jawaban (`/grade/`)
-- Penilaian batch (`/grade/batch`)
-- Uji preprocessing teks (`/grade/preprocess`)
-- Health check API (`/grade/health`)
+- Endpoint versi API: `/api/v1/...`
+- Endpoint khusus plugin Moodle: `POST /api/v1/grade/moodle`
+- Validasi input lebih ketat (panjang teks, batch size)
+- Respons konsisten: `success`, `data`, `meta`
+- API key wajib via header `X-API-Key`
+- CORS bisa dikonfigurasi via `.env`
 
 ## Stack
 
@@ -22,35 +18,6 @@ Project ini digunakan pada konteks skripsi.
 - Gensim (FastText word vectors)
 - NLTK + Sastrawi (preprocessing bahasa Indonesia)
 - Scikit-learn + NumPy (cosine similarity)
-- SQLAlchemy + Pydantic Settings (konfigurasi DB tersedia, belum dipakai endpoint grading)
-
-## Struktur Project
-
-```text
-penilaian-esai-otomatis-BE/
-|- app/
-|  |- main.py
-|  |- core/
-|  |  |- config.py
-|  |- db/
-|  |  |- database.py
-|  |  |- models.py
-|  |- models/
-|  |  |- model_loader.py
-|  |- routers/
-|  |  |- grade.py
-|  |- schemas/
-|  |  |- grade_schema.py
-|  |- services/
-|  |  |- preprocessing.py
-|  |  |- grading_service.py
-|  |- utils/
-|     |- preprocessing.py
-|- model/
-|  |- cc.id.300.vec
-|- requirements.txt
-|- README.md
-```
 
 ## Setup
 
@@ -68,31 +35,43 @@ Windows:
 venv\Scripts\activate
 ```
 
-Linux/macOS:
-
-```bash
-source venv/bin/activate
-```
-
 3. Install dependency.
 
 ```bash
 pip install -r requirements.txt
 ```
 
-4. Unduh resource NLTK yang dibutuhkan.
+4. Unduh resource NLTK.
 
 ```bash
 python -m nltk.downloader punkt punkt_tab stopwords
 ```
 
-5. (Opsional, jika memakai modul DB) buat `.env` di root project.
+5. Buat `.env` (contoh):
 
 ```env
+APP_NAME=Automatic Essay Scoring API
+APP_VERSION=1.1.0
+API_PREFIX=/api/v1
+
 DATABASE_URL=sqlite:///./test.db
+
+MODEL_PATH=model/cc.id.300.vec
+MODEL_LIMIT=30000
+
+API_KEY=isi_dengan_token_rahasia
+
+# Gunakan * untuk development, atau isi origin dipisah koma
+ALLOWED_ORIGINS=http://localhost,http://127.0.0.1:3000
+
+MAX_TEXT_LENGTH=2000
+MAX_BATCH_SIZE=100
+SCORE_DECIMALS=2
 ```
 
-6. Download Model FastText (`cc.id.300.vec`) di sini lalu simpan di `model/cc.id.300.vec`
+6. Pastikan model FastText tersedia di `model/cc.id.300.vec`. dapat di download di :
+- [fasttext.cc](https://fasttext.cc/docs/en/crawl-vectors.html)
+- [gdrive](https://drive.google.com/file/d/1cEL_IMzSW262Z0ftNMfGnYGkXZN_xvCz/view?usp=sharing)
 
 ## Menjalankan API
 
@@ -100,67 +79,41 @@ DATABASE_URL=sqlite:///./test.db
 uvicorn app.main:app --reload
 ```
 
-Default URL:
+Dokumentasi:
 
-- `http://127.0.0.1:8000`
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - ReDoc: `http://127.0.0.1:8000/redoc`
 
 ## Endpoint
 
-1. `GET /`
-   Mengembalikan status sederhana bahwa API aktif.
+- `GET /`
+- `GET /api/v1/health`
+- `POST /api/v1/grade`
+- `POST /api/v1/grade/batch`
+- `POST /api/v1/preprocess`
+- `POST /api/v1/grade/moodle`
 
-Contoh response:
+Kirim header berikut pada setiap request protected endpoint:
 
-```json
-{
-  "message": "Automatic Essay Grading API Running"
-}
+```http
+X-API-Key: isi_dengan_token_rahasia
 ```
 
-2. `GET /grade/health`
-   Health check service grading.
+## Contoh Integrasi Moodle
 
-Contoh response:
+Request ke endpoint Moodle:
 
-```json
-{
-  "status": "running",
-  "model": "FastText cc.id.300.vec"
-}
+```http
+POST /api/v1/grade/moodle
+Content-Type: application/json
+X-API-Key: isi_dengan_token_rahasia
 ```
-
-3. `POST /grade/`
-   Hitung skor kemiripan antara jawaban kunci dan jawaban mahasiswa.
-
-Request body:
-
-```json
-{
-  "jawaban_kunci": "Fotosintesis adalah proses tumbuhan membuat makanan.",
-  "jawaban_mahasiswa": "Tumbuhan membuat makanannya sendiri melalui fotosintesis."
-}
-```
-
-Contoh response:
 
 ```json
 {
   "jawaban_kunci": "Fotosintesis adalah proses tumbuhan membuat makanan.",
   "jawaban_mahasiswa": "Tumbuhan membuat makanannya sendiri melalui fotosintesis.",
-  "score": 92.31
-}
-```
-
-4. `POST /grade/preprocess`
-   Lihat hasil preprocessing teks (token hasil filter + stemming).
-
-Request body:
-
-```json
-{
-  "text": "Mahasiswa sedang menjelaskan proses fotosintesis pada tumbuhan."
+  "max_score": 10
 }
 ```
 
@@ -168,51 +121,34 @@ Contoh response:
 
 ```json
 {
-  "original": "Mahasiswa sedang menjelaskan proses fotosintesis pada tumbuhan.",
-  "tokens": ["mahasiswa", "jelas", "proses", "fotosintesis", "tumbuh"]
+  "success": true,
+  "score": 8.4
 }
 ```
 
-5. `POST /grade/batch`
-   Penilaian banyak jawaban sekaligus.
-
-Request body:
+Contoh response endpoint `POST /api/v1/grade`:
 
 ```json
 {
-  "data": [
-    {
-      "jawaban_kunci": "Fotosintesis terjadi di kloroplas.",
-      "jawaban_mahasiswa": "Kloroplas adalah tempat fotosintesis berlangsung."
-    },
-    {
-      "jawaban_kunci": "Air mendidih pada suhu 100 derajat Celsius.",
-      "jawaban_mahasiswa": "Titik didih air adalah seratus derajat celcius."
-    }
-  ]
+  "success": true,
+  "score": 8.4,
+  "similarity": 0.84
 }
 ```
 
-Contoh response:
+Contoh response endpoint `POST /api/v1/grade/batch`:
 
 ```json
 {
-  "total_data": 2,
   "results": [
     {
-      "jawaban_mahasiswa": "Kloroplas adalah tempat fotosintesis berlangsung.",
-      "score": 90.14
+      "index": 0,
+      "score": 8
     },
     {
-      "jawaban_mahasiswa": "Titik didih air adalah seratus derajat celcius.",
-      "score": 88.77
+      "index": 1,
+      "score": 7.5
     }
   ]
 }
 ```
-
-## Catatan Implementasi
-
-- Model FastText dimuat dari `model/cc.id.300.vec` saat aplikasi start.
-- Loader membatasi hingga `30000` kata pertama untuk mengurangi beban memori (`app/models/model_loader.py`).
-- Skor dihitung dari cosine similarity vektor kalimat rata-rata, lalu dikonversi menjadi skala 0-100 (`app/services/grading_service.py`).
