@@ -14,8 +14,11 @@ class Settings(BaseSettings):
     MODEL_PATH: str = "model/cc.id.300.vec"
     MODEL_LIMIT: int = 30000
 
-    # Required for all protected endpoints.
-    API_KEY: str
+    # Legacy secret key retained for backward compatibility.
+    API_KEY: str = ""
+    JWT_SECRET_KEY: str = ""
+    JWT_EXPIRE_MINUTES: int = 60
+    JWT_REFRESH_EXPIRE_DAYS: int = 7
 
     # Comma separated list in .env, e.g. http://localhost,http://127.0.0.1:3000
     ALLOWED_ORIGINS: str = "*"
@@ -31,6 +34,14 @@ class Settings(BaseSettings):
 
         origins = [item.strip() for item in self.ALLOWED_ORIGINS.split(",") if item.strip()]
         return origins or ["*"]
+
+    @property
+    def jwt_secret_key(self) -> str:
+        if self.JWT_SECRET_KEY.strip():
+            return self.JWT_SECRET_KEY
+        if self.API_KEY.strip():
+            return self.API_KEY
+        raise ValueError("JWT_SECRET_KEY atau API_KEY wajib diisi")
 
 
 @lru_cache(maxsize=1)

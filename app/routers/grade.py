@@ -1,6 +1,5 @@
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, HTTPException
 
-from app.core.config import settings
 from app.models.model_loader import model
 from app.schemas.grade_schema import (
     BatchRequest,
@@ -21,21 +20,13 @@ router = APIRouter(prefix="/grade", tags=["Essay Grading"])
 utility_router = APIRouter(tags=["Utility"])
 
 
-def _require_api_key(x_api_key: str = Header(..., alias="X-API-Key")) -> None:
-    if x_api_key != settings.API_KEY:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="API key tidak valid",
-        )
-
-
 @utility_router.get("/health", response_model=HealthResponse)
 def health():
     return HealthResponse(status="ok", model_loaded=model is not None)
 
 
 @router.post("", response_model=GradeResponse, responses={500: {"model": ErrorResponse}})
-def grade(data: GradeRequest, _: None = Depends(_require_api_key)):
+def grade(data: GradeRequest):
 
     try:
         tokens_kunci = preprocess(data.jawaban_kunci)
@@ -48,7 +39,7 @@ def grade(data: GradeRequest, _: None = Depends(_require_api_key)):
 
 
 @router.post("/moodle", response_model=MoodleGradeResponse, responses={500: {"model": ErrorResponse}})
-def moodle_grade(data: GradeRequest, _: None = Depends(_require_api_key)):
+def moodle_grade(data: GradeRequest):
     try:
         tokens_kunci = preprocess(data.jawaban_kunci)
         tokens_mhs = preprocess(data.jawaban_mahasiswa)
@@ -60,7 +51,7 @@ def moodle_grade(data: GradeRequest, _: None = Depends(_require_api_key)):
 
 
 @utility_router.post("/preprocess", response_model=PreprocessResponse)
-def test_preprocess(data: TextRequest, _: None = Depends(_require_api_key)):
+def test_preprocess(data: TextRequest):
 
     tokens = preprocess(data.text)
 
@@ -68,7 +59,7 @@ def test_preprocess(data: TextRequest, _: None = Depends(_require_api_key)):
 
 
 @router.post("/batch", response_model=BatchResponse)
-def batch_grade(batch: BatchRequest, _: None = Depends(_require_api_key)):
+def batch_grade(batch: BatchRequest):
 
     results: list[GradeResult] = []
 
