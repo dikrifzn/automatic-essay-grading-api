@@ -1,22 +1,102 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.db.database import SessionLocal
-from app.schemas.user import UserCreate, UserOut
-from app.services import user_service
 
-router = APIRouter()
+from app.database.database import get_db
+from app.database.models import User
+from app.schemas.schemas import UserCreate, UserResponse, UserUpdate
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+router = APIRouter(prefix="/users", tags=["Users"])
 
-@router.post("/", response_model=UserOut)
+
+@router.get("", response_model=list[UserResponse])
+def get_all_users(db: Session = Depends(get_db)):
+    """Get all users"""
+    users = db.query(User).all()
+    return users
+
+
+@router.get("/{user_id}", response_model=UserResponse)
+def get_user(user_id: int, db: Session = Depends(get_db)):
+    """Get a specific user by ID"""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User tidak ditemukan"
+        )
+    return user
+
+
+@router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def create_user(user: UserCreate, db: Session = Depends(get_db)):
-    return user_service.create_user(db, user.name, user.email)
+    """Create a new user"""
+    # Check if email already exists
+    existing_email = db.query(User).filter(User.email == user.email).first()
+    if existing_email:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email sudah terdaftar"
+        )
 
-@router.get("/", response_model=list[UserOut])
-def get_users(db: Session = Depends(get_db)):
-    return user_service.get_users(db)
+    # Check if identity number already exists
+    existing_identity = db.query(User).filter(User.identity_number == user.identity_number).first()
+    if existing_identity:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Nomor induk sudah terdaftar"
+        )
+
+    db_user = User(
+        email=user.email,
+        name=user.name,
+        identity_number=user.identity_number,
+        role=user.role,
+        password=user.password
+    )
+    db.add(db_user)
+    db.commit()
+    db.refresh(db_user)
+    return db_user
+
+
+@router.put("/{user_id}", response_model=UserResponse)
+def update_user(user_id: int, user: UserUpdate, db: Session = Depends(get_db)):
+    """Update a user"""
+    db_user = db.query(User).filter(User.id == user_id).first()
+    if not db_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User tidak ditemukan"
+        )
+
+    # Check if new email already exists (if email is being updated)
+    if user.email and user.email != db_user.email:
+        existing_email = db.query(User).filter(User.email == user.email).first()
+        if existing_email:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Email sudah terdaftar"
+            )
+
+    update_data = user.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(db_user, field, value)
+
+    db.add(db_user)
+    db.commit()
+    db.refresh(db_user)
+    return db_user
+
+
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(user_id: int, db: Session = Depends(get_db)):
+    """Delete a user"""
+    db_user = db.query(User).filter(User.id == user_id).first()
+    if not db_user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User tidak ditemukan"
+        )
+
+    db.delete(db_user)
+    db.commit()
