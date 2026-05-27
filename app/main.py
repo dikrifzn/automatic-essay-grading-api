@@ -37,6 +37,7 @@ PUBLIC_PATHS = {
     f"{settings.API_PREFIX}/auth/register",
     f"{settings.API_PREFIX}/auth/refresh",
     f"{settings.API_PREFIX}/grade/moodle",
+    f"{settings.API_PREFIX}/grade/moodle/batch",
 }
 
 
