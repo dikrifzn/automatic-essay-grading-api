@@ -7,6 +7,7 @@ Backend API untuk penilaian esai otomatis berbahasa Indonesia, dioptimalkan untu
 - Endpoint versi API: `/api/v1/...`
 - Endpoint khusus plugin Moodle: `POST /api/v1/grade/moodle`
 - Validasi input lebih ketat (panjang teks, batch size)
+- Keyword coverage untuk mengukur kelengkapan jawaban mahasiswa
 - Respons konsisten: `success`, `data`, `meta`
 - JWT bearer auth untuk endpoint protected
 - CORS bisa dikonfigurasi via `.env`
@@ -235,6 +236,7 @@ Content-Type: application/json
 {
   "jawaban_kunci": "Fotosintesis adalah proses tumbuhan membuat makanan.",
   "jawaban_mahasiswa": "Tumbuhan membuat makanannya sendiri melalui fotosintesis.",
+  "keywords": ["fotosintesis", "makanan", "cahaya matahari"],
   "max_score": 10
 }
 ```
@@ -244,7 +246,9 @@ Contoh response:
 ```json
 {
   "success": true,
-  "score": 8.4
+  "final_score": 8.1,
+  "similarity": 0.84,
+  "coverage": 0.67
 }
 ```
 
@@ -253,8 +257,31 @@ Contoh response endpoint `POST /api/v1/grade`:
 ```json
 {
   "success": true,
-  "score": 8.4,
-  "similarity": 0.84
+  "final_score": 8.1,
+  "similarity": 0.84,
+  "coverage": 0.67
+}
+```
+
+Contoh request body FastAPI untuk endpoint grading:
+
+```json
+{
+  "jawaban_kunci": "Fotosintesis adalah proses tumbuhan membuat makanan menggunakan cahaya matahari.",
+  "jawaban_mahasiswa": "Tumbuhan membuat makanan sendiri melalui fotosintesis dengan bantuan cahaya.",
+  "keywords": ["fotosintesis", "cahaya matahari", "klorofil"],
+  "max_score": 10
+}
+```
+
+Contoh response JSON:
+
+```json
+{
+  "success": true,
+  "final_score": 8.1,
+  "similarity": 0.84,
+  "coverage": 0.67
 }
 ```
 

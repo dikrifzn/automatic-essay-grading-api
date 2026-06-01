@@ -3,18 +3,20 @@ from sklearn.metrics import mean_absolute_error
 nilai_dosen = [
     100, 
     70, 
+    70,
     70, 
     70, 
     100, 
     100, 
     100]
-nilai_sistem = [87.31, 
-                85.47, 
-                86.97, 
-                87.38, 
-                91.43, 
-                92.55, 
-                91.22]
+nilai_sistem = [91.11, 
+                69.83, 
+                65.22, 
+                70.88, 
+                61.17,
+                94.0,
+                94.79, 
+                93.85]
 
 # Hitung MAE
 mae = mean_absolute_error(nilai_dosen, nilai_sistem)

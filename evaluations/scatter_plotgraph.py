@@ -2,8 +2,15 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # Data nilai
-nilai_dosen = [80, 70, 95, 75, 78, 88, 90, 85]
-nilai_sistem = [87.31, 85.47, 93.17, 86.97, 87.38, 91.43, 92.55, 91.22]
+nilai_dosen = [100, 70, 70, 70, 70, 100, 100, 100]
+nilai_sistem = [91.11, 
+                69.83, 
+                65.22, 
+                70.88, 
+                61.17,
+                94.0,
+                94.79, 
+                93.85]
 
 # Membuat scatter plot
 plt.figure(figsize=(6,6))

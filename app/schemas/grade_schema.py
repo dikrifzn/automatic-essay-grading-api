@@ -1,11 +1,23 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.config import settings
 
 
 class GradeRequest(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "jawaban_kunci": "Fotosintesis adalah proses tumbuhan membuat makanan menggunakan cahaya matahari.",
+                "jawaban_mahasiswa": "Tumbuhan membuat makanan sendiri melalui fotosintesis dengan bantuan cahaya.",
+                "keywords": ["fotosintesis", "cahaya matahari", "klorofil"],
+                "max_score": 10,
+            }
+        }
+    )
+
     jawaban_kunci: str = Field(..., min_length=1, max_length=settings.MAX_TEXT_LENGTH)
     jawaban_mahasiswa: str = Field(..., min_length=1, max_length=settings.MAX_TEXT_LENGTH)
+    keywords: list[str] = Field(default_factory=list)
     max_score: float = Field(..., gt=0)
 
     @field_validator("jawaban_kunci", "jawaban_mahasiswa")
@@ -15,6 +27,27 @@ class GradeRequest(BaseModel):
         if not cleaned:
             raise ValueError("Tidak boleh kosong")
         return cleaned
+
+    @field_validator("keywords", mode="before")
+    @classmethod
+    def normalize_keywords(cls, value):
+        if value is None:
+            return []
+
+        if isinstance(value, str):
+            cleaned_keyword = value.strip()
+            return [cleaned_keyword] if cleaned_keyword else []
+
+        cleaned_keywords: list[str] = []
+        for keyword in value:
+            if keyword is None:
+                continue
+
+            cleaned_keyword = str(keyword).strip()
+            if cleaned_keyword:
+                cleaned_keywords.append(cleaned_keyword)
+
+        return cleaned_keywords
 
 
 class BatchRequest(BaseModel):
@@ -44,14 +77,25 @@ class HealthResponse(BaseModel):
 
 
 class GradeResponse(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "success": True,
+                "final_score": 8.1,
+                "similarity": 0.84,
+                "coverage": 0.6,
+            }
+        }
+    )
+
     success: bool
-    score: float
+    final_score: float
     similarity: float
+    coverage: float
 
 
-class MoodleGradeResponse(BaseModel):
-    success: bool
-    score: float
+class MoodleGradeResponse(GradeResponse):
+    pass
 
 
 class BatchResponse(BaseModel):
