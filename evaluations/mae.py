@@ -27,4 +27,4 @@ error_per_data = [round(abs(d - s), 2) for d, s in zip(nilai_dosen, nilai_sistem
 for e in error_per_data:
     print(e)
 
-print(f"MAE: {mae:.4f}")
+print(f"MAE: ", mae)

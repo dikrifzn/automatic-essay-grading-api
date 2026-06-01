@@ -1,6 +1,7 @@
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import field_validator
 
 
 class Settings(BaseSettings):
@@ -12,7 +13,14 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite:///./test.db"
     MODEL_PATH: str = "model/cc.id.300.vec"
-    MODEL_LIMIT: int = 30000
+    MODEL_LIMIT: int | None = None
+
+
+    @field_validator("MODEL_LIMIT", mode="before")
+    def empty_string_to_none(cls, value):
+        if value == "":
+            return None
+        return value
 
     # Legacy secret key retained for backward compatibility.
     API_KEY: str = ""
