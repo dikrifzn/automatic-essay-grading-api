@@ -17,7 +17,6 @@ spinner = Halo(text=f"Memuat model ({model_path})", spinner="dots")
 spinner.start()
 start = time.time()
 
-
 model = KeyedVectors.load_word2vec_format(
     str(model_path),
     binary=False,
